@@ -1,0 +1,4 @@
+bin/
+obj/
+# src/Web/Api/wwwroot/
+# src/Web/Api/uploads/

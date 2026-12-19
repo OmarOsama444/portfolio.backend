@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <FrontendRoot>$(MSBuildProjectDirectory)\..\..\..\..\portfolio\</FrontendRoot>
+    <FrontendDist>$(FrontendRoot)dist\portofolio\browser\</FrontendDist>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\External\Infrastructure\Infrastructure.csproj" />
+    <ProjectReference Include="..\..\External\Presentation\Presentation.csproj" />
+  </ItemGroup>
+
+  <!-- uploads/ holds admin-uploaded images at runtime; never ship or overwrite it from the build -->
+  <ItemGroup>
+    <Content Remove="uploads\**" />
+    <None Remove="uploads\**" />
+  </ItemGroup>
+
+  <!--
+    Builds the Angular app (../../../../portfolio) and copies it into wwwroot so the API serves it.
+    Skipped when the frontend sources are unchanged. Opt out with: dotnet build -p:SkipFrontend=true
+  -->
+  <Target Name="BuildFrontend" BeforeTargets="BeforeBuild"
+          Condition="'$(SkipFrontend)' != 'true' And '$(DesignTimeBuild)' != 'true'"
+          Inputs="@(FrontendSource);$(FrontendRoot)angular.json;$(FrontendRoot)package.json;$(FrontendRoot)package-lock.json"
+          Outputs="wwwroot\index.html">
+    <Exec Command="npm ci" WorkingDirectory="$(FrontendRoot)" Condition="!Exists('$(FrontendRoot)node_modules')" />
+    <Exec Command="npm run build" WorkingDirectory="$(FrontendRoot)" />
+    <ItemGroup>
+      <FrontendDistFiles Include="$(FrontendDist)**\*" />
+      <Content Remove="wwwroot\**" />
+    </ItemGroup>
+    <RemoveDir Directories="wwwroot" />
+    <Copy SourceFiles="@(FrontendDistFiles)" DestinationFiles="@(FrontendDistFiles->'wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <!-- files did not exist at evaluation time; register them so static assets and publish pick them up -->
+    <ItemGroup>
+      <Content Include="wwwroot\**" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <FrontendSource Include="$(FrontendRoot)src\**\*;$(FrontendRoot)public\**\*" />
+  </ItemGroup>
+
+</Project>

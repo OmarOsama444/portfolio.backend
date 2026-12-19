@@ -1,0 +1,8 @@
+namespace Domain.Abstractions;
+
+public class LocalizedHttpException(string errorCode, int statusCode, params object[] args) : Exception(errorCode)
+{
+    public string ErrorCode { get; init; } = errorCode;
+    public int StatusCode { get; init; } = statusCode;
+    public object[] MessageArgs { get; init; } = args;
+}
