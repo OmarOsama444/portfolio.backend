@@ -14,12 +14,21 @@ public static class AuthExtension
                 o.Cookie.Name = "portfolio_admin";
                 o.Cookie.HttpOnly = true;
                 o.Cookie.SameSite = SameSiteMode.Strict; // also our CSRF defence: the cookie never rides cross-site requests
-                o.Cookie.SecurePolicy = env.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+                // Secure flag follows the request: set over HTTPS, omitted over plain HTTP (browsers drop Secure cookies on http://).
+                o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
                 o.ExpireTimeSpan = TimeSpan.FromDays(7);
                 o.SlidingExpiration = true;
                 // API: answer 401/403 instead of redirecting to a login page.
-                o.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
-                o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
+                o.Events.OnRedirectToLogin = ctx =>
+                {
+                    ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    return ctx.Response.WriteAsJsonAsync(new { code = "NOT_AUTHENTICATED", status = 401, message = "NOT_AUTHENTICATED_401" });
+                };
+                o.Events.OnRedirectToAccessDenied = ctx =>
+                {
+                    ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return ctx.Response.WriteAsJsonAsync(new { code = "FORBIDDEN", status = 403, message = "FORBIDDEN_403" });
+                };
             });
         services.AddAuthorization();
 
