@@ -23,6 +23,16 @@ public static class InfrastructureDependencyInjection
         services.AddScoped(typeof(IGenericRepository<,>), typeof(GenericRepository<,>));
         services.AddScoped<IFileService, LocalFileService>();
         services.AddSingleton<IPasswordHasherService, PasswordHasherService>();
+        services.AddSeeders();
         return services;
+    }
+
+    /// <summary>Registers every concrete ISeeder in this assembly, so a new seeder only needs to implement the interface.</summary>
+    private static void AddSeeders(this IServiceCollection services)
+    {
+        var seeders = AssemblyRefrence.Assembly.GetTypes()
+            .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ISeeder).IsAssignableFrom(t));
+        foreach (var type in seeders)
+            services.AddScoped(typeof(ISeeder), type);
     }
 }
