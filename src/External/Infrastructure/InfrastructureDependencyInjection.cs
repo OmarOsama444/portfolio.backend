@@ -1,6 +1,8 @@
 using Application.Abstractions;
 using Infrastructure.Data;
+using Application.Options;
 using Infrastructure.Options;
+using Infrastructure.Queries;
 using Infrastructure.Repositories;
 using Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
@@ -19,10 +21,14 @@ public static class InfrastructureDependencyInjection
         services.AddOptions<MigrationOptions>().Bind(configuration.GetSection("Migration"));
         services.AddOptions<UploadOptions>().Bind(configuration.GetSection("Uploads"));
         services.AddOptions<AdminSeedOptions>().Bind(configuration.GetSection("AdminSeed"));
+        services.AddOptions<AppOptions>().Bind(configuration.GetSection("App"));
         services.AddScoped<IUnitOfWork>(x => x.GetRequiredService<AppDbContext>());
         services.AddScoped(typeof(IGenericRepository<,>), typeof(GenericRepository<,>));
         services.AddScoped<IFileService, LocalFileService>();
         services.AddSingleton<IPasswordHasherService, PasswordHasherService>();
+        services.AddSingleton<IEmailService, LoggingEmailService>();
+        services.AddSingleton<ITokenService, DataProtectionTokenService>();
+        services.AddScoped<IBlogQueries, BlogQueries>();
         services.AddSeeders();
         return services;
     }

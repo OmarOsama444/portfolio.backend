@@ -23,7 +23,7 @@ public class AdminUserSeeder(AppDbContext db, IOptions<AdminSeedOptions> options
 
         var now = DateTime.UtcNow;
         var admin = new AdminUser { Id = Guid.NewGuid(), Email = AuthService.Normalize(seed.Email), CreatedAtUtc = now, UpdatedAtUtc = now };
-        admin.PasswordHash = hasher.Hash(admin, seed.Password);
+        admin.PasswordHash = hasher.Hash(seed.Password);
         db.AdminUsers.Add(admin);
         await db.SaveChangesAsync(cancellationToken);
     }

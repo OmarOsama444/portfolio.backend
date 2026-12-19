@@ -17,6 +17,11 @@ public static class ApplicationDependencyInjection
         services.AddScoped<TestimonialService>();
         services.AddScoped<StepService>();
         services.AddScoped<AuthService>();
+        services.AddScoped<UserAuthService>();
+        services.AddScoped<NewsletterService>();
+        services.AddScoped<BlogService>();
+        services.AddScoped<CommentService>();
+        services.AddScoped<ReactionService>();
         return services;
     }
 }

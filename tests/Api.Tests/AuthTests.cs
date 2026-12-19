@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Application.Abstractions;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Api.Tests;
@@ -10,11 +12,14 @@ namespace Api.Tests;
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly string db = $"PortfolioTests_{Guid.NewGuid():N}";
+    public CapturingEmailService Emails { get; } = new();
 
     protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:PortfolioDb", $"Server=(localdb)\\MSSQLLocalDB;Database={db};Trusted_Connection=True;TrustServerCertificate=True");
         builder.UseSetting("RateLimit:LoginPerMinute", "1000");
+        builder.UseSetting("RateLimit:FormsPerMinute", "1000");
+        builder.ConfigureTestServices(s => s.AddSingleton<IEmailService>(Emails));
         builder.UseSetting("Uploads:Path", Path.Combine(Path.GetTempPath(), db));
     }
 
@@ -28,6 +33,25 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureDeletedAsync();
         await base.DisposeAsync();
     }
+}
+
+/// <summary>Keeps sent emails in memory so tests can follow the links inside them.</summary>
+public sealed class CapturingEmailService : IEmailService
+{
+    public System.Collections.Concurrent.ConcurrentQueue<(string To, string Subject, string Body)> Sent { get; } = new();
+
+    public Task SendAsync(string to, string subject, string body, CancellationToken cancellationToken = default)
+    {
+        Sent.Enqueue((to, subject, body));
+        return Task.CompletedTask;
+    }
+
+    public List<(string To, string Subject, string Body)> To(string to) => [.. Sent.Where(m => m.To == to)];
+
+    /// <summary>Token from the last link sent to this address whose path contains the given fragment.</summary>
+    public string Token(string to, string pathFragment) =>
+        To(to).Select(m => System.Text.RegularExpressions.Regex.Match(m.Body, pathFragment + @"\?token=([^\s]+)"))
+            .Last(m => m.Success).Groups[1].Value;
 }
 
 public class AuthTests(ApiFactory factory) : IClassFixture<ApiFactory>

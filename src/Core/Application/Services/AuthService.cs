@@ -12,7 +12,7 @@ public class AuthService(IGenericRepository<AdminUser, Guid> admins, IUnitOfWork
         var email = Normalize(r.Email);
         var user = await admins.FirstOrDefault(x => x.Email == email, ct);
         // Same error for unknown email and wrong password, so emails can't be probed.
-        if (user is null || !hasher.Verify(user, r.Password)) throw new NotAuthorizedException("INVALID_CREDENTIALS");
+        if (user is null || !hasher.Verify(user.PasswordHash, r.Password)) throw new NotAuthorizedException("INVALID_CREDENTIALS");
         return user;
     }
 
@@ -22,14 +22,14 @@ public class AuthService(IGenericRepository<AdminUser, Guid> admins, IUnitOfWork
     public async Task<AdminUser> ChangeAccount(Guid id, ChangeAccountRequest r, CancellationToken ct)
     {
         var user = await Get(id);
-        if (!hasher.Verify(user, r.CurrentPassword)) throw new BadRequestException("CURRENT_PASSWORD_WRONG");
+        if (!hasher.Verify(user.PasswordHash, r.CurrentPassword)) throw new BadRequestException("CURRENT_PASSWORD_WRONG");
         if (!string.IsNullOrWhiteSpace(r.NewEmail))
         {
             var email = Normalize(r.NewEmail);
             if (await admins.Any(x => x.Email == email && x.Id != id, ct)) throw new ConflictException("EMAIL_TAKEN");
             user.Email = email;
         }
-        if (!string.IsNullOrEmpty(r.NewPassword)) user.PasswordHash = hasher.Hash(user, r.NewPassword);
+        if (!string.IsNullOrEmpty(r.NewPassword)) user.PasswordHash = hasher.Hash(r.NewPassword);
         user.UpdatedAtUtc = DateTime.UtcNow;
         await unitOfWork.SaveChangesAsync(ct);
         return user;
