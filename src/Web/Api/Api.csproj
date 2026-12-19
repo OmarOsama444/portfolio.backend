@@ -4,8 +4,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <FrontendRoot>$(MSBuildProjectDirectory)\..\..\..\..\portfolio\</FrontendRoot>
-    <FrontendDist>$(FrontendRoot)dist\portofolio\browser\</FrontendDist>
   </PropertyGroup>
 
   <ItemGroup>
@@ -28,29 +26,11 @@
   </ItemGroup>
 
   <!--
-    Builds the Angular app (../../../../portfolio) and copies it into wwwroot so the API serves it.
-    Skipped when the frontend sources are unchanged. Opt out with: dotnet build -p:SkipFrontend=true
+    wwwroot holds the Angular build, copied in by hand (contents of portfolio/dist/portofolio/browser).
+    Copy it next to the binaries on build and on publish so the app serves it from bin/ as well.
   -->
-  <Target Name="BuildFrontend" BeforeTargets="BeforeBuild"
-          Condition="'$(SkipFrontend)' != 'true' And '$(DesignTimeBuild)' != 'true'"
-          Inputs="@(FrontendSource);$(FrontendRoot)angular.json;$(FrontendRoot)package.json;$(FrontendRoot)package-lock.json"
-          Outputs="wwwroot\index.html">
-    <Exec Command="npm ci" WorkingDirectory="$(FrontendRoot)" Condition="!Exists('$(FrontendRoot)node_modules')" />
-    <Exec Command="npm run build" WorkingDirectory="$(FrontendRoot)" />
-    <ItemGroup>
-      <FrontendDistFiles Include="$(FrontendDist)**\*" />
-      <Content Remove="wwwroot\**" />
-    </ItemGroup>
-    <RemoveDir Directories="wwwroot" />
-    <Copy SourceFiles="@(FrontendDistFiles)" DestinationFiles="@(FrontendDistFiles->'wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" />
-    <!-- files did not exist at evaluation time; register them so static assets and publish pick them up -->
-    <ItemGroup>
-      <Content Include="wwwroot\**" CopyToPublishDirectory="PreserveNewest" />
-    </ItemGroup>
-  </Target>
-
   <ItemGroup>
-    <FrontendSource Include="$(FrontendRoot)src\**\*;$(FrontendRoot)public\**\*" />
+    <Content Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
